@@ -280,11 +280,11 @@
       <div class="settingsGrid">
         <label>
           NEIS 인증키 (KEY)
-          <input id="apiKey" placeholder="발급받은 NEIS 인증키 입력" />
+          <input id="apiKey" type="text" placeholder="발급받은 NEIS 인증키 입력" autocomplete="off" />
         </label>
         <label>
-          학교 코드
-          <input id="schoolCode" value="금촌고 학교코드 입력" />
+          금촌고 학교 코드
+          <input id="schoolCode" type="text" placeholder="예: 123456789" autocomplete="off" />
         </label>
       </div>
       <div class="notice" id="configNotice">
@@ -292,7 +292,7 @@
         NEIS 인증키가 필요한 경우 키를 입력하고 저장하세요.
       </div>
       <div style="display:flex;gap:8px;margin-top:12px">
-        <button class="primary mini" id="saveConfigBtn">설정 저장 & 다시 불러오기</button>
+        <button class="primary mini" id="saveConfigBtn">💾 저장하고 급식 불러오기</button>
         <button class="mini" id="demoBtn">데모 데이터 보기</button>
       </div>
     </details>
@@ -434,65 +434,104 @@
   }
 
   async function loadMonth(){
-    if(useDemo){
-      loadDemo();
-      return;
-    }
-
     const key = $('#apiKey').value.trim();
     const schoolCode = $('#schoolCode').value.trim();
 
-    if(!key || !schoolCode || schoolCode.includes('입력')){
-      $('#statusText').textContent = 'DEMO';
-      $('#configNotice').style.display='block';
+    // 설정이 비어 있으면 데모 표시
+    if(!key || !schoolCode){
       loadDemo();
+      $('#statusText').textContent = 'DEMO';
+      $('#configNotice').style.display = 'block';
       return;
     }
 
+    useDemo = false;
+    $('#sourceText').textContent = '나이스 급식 Open API';
     $('#statusText').textContent = 'LOAD';
     $('#mealArea').innerHTML = '<div class="loading"><span class="spinner"></span> NEIS에서 급식 데이터를 가져오는 중...</div>';
 
     const y = selected.getFullYear();
-    const m = selected.getMonth()+1;
-    const base = 'https://open.neis.go.kr/hub/mealServiceDietInfo';
+    const m = selected.getMonth() + 1;
+    const lastDay = new Date(y, m, 0).getDate();
+
     const params = new URLSearchParams({
-      KEY:key, Type:'json', pIndex:'1', pSize:'100',
-      ATPT_OFCDC_SC_CODE:'J10',
-      SD_SCHUL_CODE:schoolCode,
-      MLSV_FROM_YMD:`${y}${pad(m)}01`,
-      MLSV_TO_YMD:`${y}${pad(m)}${new Date(y,m,0).getDate()}`
+      KEY: key,
+      Type: 'json',
+      pIndex: '1',
+      pSize: '100',
+      ATPT_OFCDC_SC_CODE: 'J10',
+      SD_SCHUL_CODE: schoolCode,
+      MLSV_FROM_YMD: `${y}${pad(m)}01`,
+      MLSV_TO_YMD: `${y}${pad(m)}${lastDay}`
     });
 
+    const url = `https://open.neis.go.kr/hub/mealServiceDietInfo?${params.toString()}`;
+
     try{
-      const res = await fetch(`${base}?${params.toString()}`);
+      const res = await fetch(url, {
+        method: 'GET',
+        mode: 'cors',
+        cache: 'no-store'
+      });
+
       if(!res.ok) throw new Error(`HTTP ${res.status}`);
+
       const data = await res.json();
+
+      // NEIS 오류 응답도 안전하게 처리
+      if(data?.RESULT?.CODE){
+        throw new Error(`${data.RESULT.CODE}: ${data.RESULT.MESSAGE || 'NEIS API 오류'}`);
+      }
+
       const rows = data?.mealServiceDietInfo?.[1]?.row || [];
+
+      if(!rows.length){
+        mealMap = {};
+        $('#statusText').textContent = 'LIVE';
+        $('#configNotice').style.display = 'none';
+        renderAll();
+        $('#mealArea').insertAdjacentHTML('afterbegin',
+          '<div class="mealCard" style="margin-bottom:16px"><div class="empty">선택한 달에는 등록된 급식 데이터가 없습니다.</div></div>'
+        );
+        return;
+      }
+
       mealMap = {};
       rows.forEach(row=>{
         const date = row.MLSV_YMD;
         const type = row.MMEAL_SC_NM || '중식';
         const list = splitMenu(row.DDISH_NM);
+
         let bucket = 'lunch';
-        if(type.includes('조식')) bucket='breakfast';
-        if(type.includes('석식')) bucket='dinner';
-        if(!mealMap[date]) mealMap[date]={};
-        mealMap[date][bucket]=list;
+        if(type.includes('조식')) bucket = 'breakfast';
+        else if(type.includes('석식')) bucket = 'dinner';
+
+        if(!mealMap[date]) mealMap[date] = {};
+        mealMap[date][bucket] = list;
       });
+
       $('#statusText').textContent = 'LIVE';
-      $('#configNotice').style.display='none';
+      $('#configNotice').style.display = 'none';
       renderAll();
+
+      // 성공 결과를 저장. 다음 방문 때 자동 복원.
+      localStorage.setItem('geumchon_neis_key', key);
+      localStorage.setItem('geumchon_school_code', schoolCode);
+
     }catch(err){
       console.error(err);
       $('#statusText').textContent = 'ERROR';
-      $('#mealArea').innerHTML = `
-        <div class="mealCard">
-          <div class="empty">
-            급식 데이터를 불러오지 못했습니다.<br/>
-            API 인증키/학교코드를 확인하거나 아래의 <b>데모 데이터</b>를 눌러 미리보기를 확인하세요.
-          </div>
-        </div>`;
-      loadDemo(false);
+
+      let msg = '급식 데이터를 불러오지 못했습니다.';
+      if(location.protocol === 'file:'){
+        msg += '<br/>브라우저에서 <b>file://</b>로 직접 연 경우 CORS/보안 정책으로 API 호출이 막힐 수 있습니다.';
+        msg += '<br/>이 경우 Chrome에서 로컬 웹서버(예: VS Code Live Server)로 실행하거나 데모 데이터를 사용하세요.';
+      } else {
+        msg += '<br/>인증키와 학교 코드를 확인해 주세요.';
+      }
+
+      $('#mealArea').innerHTML = `<div class="mealCard"><div class="empty">${msg}<br/><br/><button class="mini" id="useDemoInline">데모 데이터로 보기</button></div></div>`;
+      $('#useDemoInline')?.addEventListener('click', ()=>loadDemo());
     }
   }
 
@@ -520,12 +559,36 @@
   }
 
   // Local storage
-  $('#apiKey').value = localStorage.getItem('geumchon_neis_key') || '';
-  $('#schoolCode').value = localStorage.getItem('geumchon_school_code') || '';
+  function restoreConfig(){
+    try{
+      $('#apiKey').value = localStorage.getItem('geumchon_neis_key') || '';
+      $('#schoolCode').value = localStorage.getItem('geumchon_school_code') || '';
+    }catch(e){
+      console.warn('localStorage unavailable', e);
+    }
+  }
 
   $('#saveConfigBtn').addEventListener('click', ()=>{
-    localStorage.setItem('geumchon_neis_key', $('#apiKey').value.trim());
-    localStorage.setItem('geumchon_school_code', $('#schoolCode').value.trim());
+    const key = $('#apiKey').value.trim();
+    const schoolCode = $('#schoolCode').value.trim();
+
+    if(!key || !schoolCode){
+      $('#configNotice').style.display = 'block';
+      $('#configNotice').textContent = '인증키와 금촌고 학교 코드를 모두 입력해 주세요.';
+      $('#statusText').textContent = 'SETUP';
+      return;
+    }
+
+    try{
+      localStorage.setItem('geumchon_neis_key', key);
+      localStorage.setItem('geumchon_school_code', schoolCode);
+      $('#configNotice').style.display = 'none';
+    }catch(e){
+      $('#configNotice').style.display = 'block';
+      $('#configNotice').textContent = '브라우저에서 저장소 사용이 차단되어 있습니다. 시크릿 모드를 끄고 다시 시도해 주세요.';
+      return;
+    }
+
     clearDemoMode();
     loadMonth();
   });
@@ -553,11 +616,13 @@
     loadMonth();
   });
 
-  // 첫 화면: 데모로 즉시 보여주고, 설정이 있으면 실시간 API 사용
-  loadDemo();
-  if($('#apiKey').value && $('#schoolCode').value){
+  // 첫 화면: 저장된 설정이 있으면 자동 연결, 없으면 데모
+  restoreConfig();
+  if($('#apiKey').value.trim() && $('#schoolCode').value.trim()){
     clearDemoMode();
     loadMonth();
+  }else{
+    loadDemo();
   }
 </script>
 </body>
