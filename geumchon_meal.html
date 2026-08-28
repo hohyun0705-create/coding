@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>금촌고 급식표</title>
+  <meta name="description" content="금촌고등학교 급식표를 날짜별로 확인하는 힙한 웹페이지" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+
+    :root{
+      --bg:#0b0b0f;
+      --panel:#15151b;
+      --panel2:#1d1d25;
+      --text:#f7f7fb;
+      --muted:#a6a7b1;
+      --line:#2c2d35;
+      --accent:#c8ff38;
+      --accent2:#8f63ff;
+      --danger:#ff5d73;
+      --shadow: 0 22px 60px rgba(0,0,0,.35);
+    }
+
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      color:var(--text);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(143,99,255,.20), transparent 28%),
+        radial-gradient(circle at 85% 0%, rgba(200,255,56,.15), transparent 25%),
+        var(--bg);
+      font-family:'Inter','Noto Sans KR',system-ui,sans-serif;
+      min-height:100vh;
+    }
+
+    .wrap{width:min(1120px,92vw);margin:0 auto;padding:28px 0 64px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{
+      width:44px;height:44px;border-radius:14px;
+      display:grid;place-items:center;
+      color:#111;font-weight:900;font-size:21px;
+      background:var(--accent);
+      transform:rotate(-5deg);
+      box-shadow:8px 8px 0 rgba(143,99,255,.7);
+    }
+    .brand h1{font-size:18px;margin:0;font-weight:900;letter-spacing:-.6px}
+    .brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+
+    .hero{
+      display:grid;grid-template-columns:1.25fr .75fr;gap:16px;
+      margin-bottom:18px;
+    }
+    .heroCard,.infoCard{
+      background:linear-gradient(145deg, rgba(255,255,255,.06), rgba(255,255,255,.015));
+      border:1px solid var(--line);
+      border-radius:28px;
+      box-shadow:var(--shadow);
+      position:relative;
+      overflow:hidden;
+    }
+    .heroCard{padding:30px}
+    .eyebrow{
+      display:inline-flex;align-items:center;gap:7px;
+      background:#24242d;border:1px solid #363742;
+      padding:8px 11px;border-radius:999px;
+      font-size:11px;font-weight:900;letter-spacing:.5px;
+      color:var(--accent);
+    }
+    .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+    .hero h2{
+      font-size:clamp(38px,6vw,72px);line-height:.92;
+      letter-spacing:-4px;margin:22px 0 14px;font-weight:900;
+    }
+    .hero h2 span{display:block;color:var(--accent)}
+    .heroLead{color:var(--muted);max-width:620px;line-height:1.55;font-size:14px}
+    .heroActions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+    button,.btn{
+      appearance:none;border:0;cursor:pointer;
+      color:var(--text);background:#25262e;
+      border:1px solid #3a3b44;
+      padding:12px 15px;border-radius:14px;font:inherit;font-size:13px;font-weight:900;
+      transition:.18s ease;
+    }
+    button:hover,.btn:hover{transform:translateY(-2px);border-color:#61636d}
+    .primary{background:var(--accent);color:#10110b;border-color:var(--accent)}
+    .ghost{background:transparent}
+    .infoCard{padding:22px}
+    .infoCard h3{margin:0 0 12px;font-size:15px}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .stat{background:#111218;border:1px solid #292a33;border-radius:17px;padding:14px}
+    .stat strong{display:block;font-size:22px;margin-bottom:4px}
+    .stat span{color:var(--muted);font-size:11px}
+
+    .toolbar{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      padding:14px;background:rgba(21,21,27,.88);border:1px solid var(--line);
+      border-radius:20px;margin:16px 0;position:sticky;top:12px;z-index:5;backdrop-filter:blur(14px)
+    }
+    .dateNav{display:flex;align-items:center;gap:8px}
+    .dateBox{min-width:150px;text-align:center}
+    .dateBox strong{display:block;font-size:15px}
+    .dateBox span{color:var(--muted);font-size:11px}
+    .toolbar .right{display:flex;gap:8px}
+    .mini{padding:9px 11px;border-radius:12px;font-size:12px}
+
+    .sectionTitle{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:26px 2px 12px}
+    .sectionTitle h3{margin:0;font-size:22px;letter-spacing:-1px}
+    .sectionTitle p{margin:0;color:var(--muted);font-size:12px}
+
+    .mealGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+    .mealCard{
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:24px;
+      padding:18px;
+      min-height:250px;
+      position:relative;
+      overflow:hidden;
+      transition:.18s ease;
+    }
+    .mealCard:hover{transform:translateY(-3px)}
+    .mealCard:before{
+      content:"";position:absolute;inset:auto -35px -65px auto;width:150px;height:150px;
+      border-radius:50%;background:rgba(143,99,255,.12);
+    }
+    .mealHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+    .mealName{display:flex;align-items:center;gap:10px}
+    .emoji{font-size:25px}
+    .mealName h4{margin:0;font-size:17px}
+    .mealTag{font-size:10px;color:#151515;background:var(--accent);padding:6px 8px;border-radius:999px;font-weight:900}
+    .menu{display:flex;flex-direction:column;gap:9px;margin:0;padding:0;list-style:none}
+    .menu li{
+      border:1px solid #292a33;border-radius:12px;padding:10px 11px;
+      background:#111218;font-size:13px;line-height:1.45;
+    }
+    .menu li strong{font-weight:900}
+    .allergy{color:#ffcb70;font-size:10px;display:block;margin-top:5px}
+    .empty{color:var(--muted);font-size:13px;padding:18px 0}
+
+    .week{
+      display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:12px
+    }
+    .day{
+      text-align:left;background:#13141a;border:1px solid #2a2b33;border-radius:18px;padding:14px;cursor:pointer;
+      transition:.18s ease;min-height:104px;color:var(--text)
+    }
+    .day:hover{transform:translateY(-2px);border-color:#5a5c68}
+    .day.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;background:#171a0f}
+    .day .dow{color:var(--muted);font-size:10px;font-weight:800}
+    .day .num{font-size:25px;font-weight:900;margin:5px 0}
+    .day .preview{color:#d5d5dc;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+    .settings{
+      margin-top:20px;padding:18px;border-radius:22px;background:#111218;border:1px dashed #383945
+    }
+    .settings summary{cursor:pointer;font-weight:900;font-size:13px}
+    .settingsGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+    label{display:block;color:var(--muted);font-size:11px}
+    input{
+      width:100%;margin-top:6px;background:#191a20;border:1px solid #353640;color:var(--text);
+      padding:12px;border-radius:12px;outline:none;font:inherit;font-size:12px
+    }
+    input:focus{border-color:var(--accent)}
+    .notice{
+      display:none;margin-top:12px;padding:11px 12px;border-radius:12px;background:#2c151b;color:#ffadb8;
+      border:1px solid #67303b;font-size:11px;line-height:1.5
+    }
+    .loading{
+      display:flex;align-items:center;gap:10px;color:var(--muted);padding:16px 0
+    }
+    .spinner{width:18px;height:18px;border:2px solid #373844;border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    footer{padding-top:25px;color:#70717b;text-align:center;font-size:10px;line-height:1.6}
+    a{color:var(--accent)}
+
+    @media (max-width: 800px){
+      .hero{grid-template-columns:1fr}
+      .mealGrid{grid-template-columns:1fr}
+      .week{grid-template-columns:repeat(5,minmax(0,1fr))}
+      .day{padding:10px}.day .preview{display:none}
+      .toolbar{position:static}
+    }
+    @media (max-width: 520px){
+      .wrap{width:min(94vw,1120px)}
+      .heroCard{padding:24px}.hero h2{letter-spacing:-2.5px}
+      .week{gap:6px}.day{min-height:83px;padding:9px;border-radius:14px}
+      .day .num{font-size:20px}
+      .toolbar{align-items:stretch;flex-direction:column}
+      .toolbar .right{justify-content:stretch}.toolbar .right button{flex:1}
+      .dateBox{min-width:0}
+      .settingsGrid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">급</div>
+        <div>
+          <h1>금촌고등학교</h1>
+          <p>오늘 뭐 먹지?</p>
+        </div>
+      </div>
+      <button class="mini ghost" id="refreshBtn">↻ 새로고침</button>
+    </header>
+
+    <section class="hero">
+      <div class="heroCard">
+        <span class="eyebrow"><span class="dot"></span> GEUMCHON HIGH · MEAL</span>
+        <h2>오늘 점심,<span>뭐 나와?</span></h2>
+        <div class="heroLead">
+          금촌고등학교 급식 정보를 날짜별로 깔끔하게 확인하세요.
+          아래 데이터는 NEIS(나이스) 급식 Open API에서 가져옵니다.
+        </div>
+        <div class="heroActions">
+          <button class="primary" id="todayBtn">오늘 급식 보기</button>
+          <a class="btn" href="https://geumchon-h.goepj.kr/" target="_blank" rel="noopener">학교 홈페이지 ↗</a>
+        </div>
+      </div>
+
+      <aside class="infoCard">
+        <h3>오늘의 포인트</h3>
+        <div class="stats">
+          <div class="stat"><strong id="monthText">--</strong><span>조회 중인 월</span></div>
+          <div class="stat"><strong id="mealCount">-</strong><span>식사 종류</span></div>
+          <div class="stat"><strong id="selectedDateText">--</strong><span>선택 날짜</span></div>
+          <div class="stat"><strong id="statusText">LIVE</strong><span>데이터 상태</span></div>
+        </div>
+      </aside>
+    </section>
+
+    <div class="toolbar">
+      <div class="dateNav">
+        <button class="mini" id="prevBtn">←</button>
+        <div class="dateBox">
+          <strong id="dateTitle">날짜</strong>
+          <span id="dateSub">요일</span>
+        </div>
+        <button class="mini" id="nextBtn">→</button>
+      </div>
+      <div class="right">
+        <button class="mini" id="yesterdayBtn">어제</button>
+        <button class="mini primary" id="todayBtn2">오늘</button>
+        <button class="mini" id="tomorrowBtn">내일</button>
+      </div>
+    </div>
+
+    <section>
+      <div class="sectionTitle">
+        <div>
+          <h3 id="mealTitle">급식</h3>
+          <p id="sourceText">나이스 급식 Open API</p>
+        </div>
+        <div id="schoolAddress" style="text-align:right;color:#777985;font-size:10px">
+          경기 파주시 쇠재1길 18
+        </div>
+      </div>
+
+      <div id="mealArea">
+        <div class="loading"><span class="spinner"></span> 급식 정보를 불러오는 중...</div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sectionTitle">
+        <div>
+          <h3>이번 주 한눈에</h3>
+          <p>날짜를 누르면 해당 날짜의 급식으로 이동합니다.</p>
+        </div>
+      </div>
+      <div class="week" id="weekArea"></div>
+    </section>
+
+    <details class="settings">
+      <summary>⚙ 급식 API 설정</summary>
+      <div class="settingsGrid">
+        <label>
+          NEIS 인증키 (KEY)
+          <input id="apiKey" placeholder="발급받은 NEIS 인증키 입력" />
+        </label>
+        <label>
+          학교 코드
+          <input id="schoolCode" value="금촌고 학교코드 입력" />
+        </label>
+      </div>
+      <div class="notice" id="configNotice">
+        이 HTML은 브라우저에서 NEIS Open API를 직접 호출합니다.
+        NEIS 인증키가 필요한 경우 키를 입력하고 저장하세요.
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="primary mini" id="saveConfigBtn">설정 저장 & 다시 불러오기</button>
+        <button class="mini" id="demoBtn">데모 데이터 보기</button>
+      </div>
+    </details>
+
+    <footer>
+      급식 데이터 출처: <a href="https://open.neis.go.kr/" target="_blank" rel="noopener">나이스 교육정보 개방 포털</a><br/>
+      금촌고등학교 공식 홈페이지: geumchon-h.goepj.kr · 디자인/프론트엔드 단일 HTML
+    </footer>
+  </div>
+
+<script>
+  /*
+    NOTE:
+    - NEIS 공식 Open API는 인증키가 필요할 수 있습니다.
+    - 이 단일 HTML은 브라우저에서 직접 API를 호출합니다.
+    - 학교코드가 아직 입력되지 않은 상태에서는 데모 데이터가 표시됩니다.
+  */
+
+  const $ = (s) => document.querySelector(s);
+  const DOW = ['일','월','화','수','목','금','토'];
+
+  let selected = new Date();
+  let useDemo = false;
+  let mealMap = {};
+
+  const demoMenus = [
+    ['백미밥','얼큰순두부찌개','닭갈비','오이무침','배추김치','요구르트'],
+    ['현미밥','쇠고기미역국','제육볶음','상추겉절이','배추김치','참외'],
+    ['차조밥','김치찌개','간장찜닭','시금치나물','깍두기','초코우유'],
+    ['보리밥','된장찌개','돈까스&소스','양배추샐러드','배추김치','바나나'],
+    ['혼합잡곡밥','부대찌개','생선까스','콩나물무침','깍두기','방울토마토']
+  ];
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function ymd(d){ return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`; }
+  function pretty(d){
+    return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`;
+  }
+  function escapeHtml(str){
+    return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function setSelected(d){
+    selected = new Date(d);
+    renderAll();
+    loadMonth();
+  }
+
+  function splitMenu(text){
+    if(!text) return [];
+    return text
+      .replace(/<br\\s*\\/?>/gi,'\\n')
+      .split('\\n')
+      .map(x => x.trim())
+      .filter(Boolean);
+  }
+
+  function renderAll(){
+    $('#dateTitle').textContent = pretty(selected);
+    $('#dateSub').textContent = `${DOW[selected.getDay()]}요일`;
+    $('#selectedDateText').textContent = `${selected.getMonth()+1}/${selected.getDate()}`;
+    $('#monthText').textContent = `${selected.getFullYear()}.${pad(selected.getMonth()+1)}`;
+    renderWeek();
+    renderMeals();
+  }
+
+  function renderWeek(){
+    const start = new Date(selected);
+    const day = start.getDay();
+    start.setDate(start.getDate() - (day === 0 ? 6 : day - 1)); // 월요일 시작
+    const html = [];
+    for(let i=0;i<5;i++){
+      const d = new Date(start);
+      d.setDate(start.getDate()+i);
+      const key = ymd(d);
+      const item = mealMap[key]?.lunch || [];
+      const preview = item.find(x => !/^\\d+(\\.\\d+)*$/.test(x)) || '급식 없음';
+      html.push(`
+        <button class="day ${ymd(selected)===key?'active':''}" data-date="${key}">
+          <div class="dow">${DOW[d.getDay()]}요일</div>
+          <div class="num">${d.getDate()}</div>
+          <div class="preview">${escapeHtml(preview.replace(/\\([^)]*\\)/g,''))}</div>
+        </button>
+      `);
+    }
+    $('#weekArea').innerHTML = html.join('');
+    $('#weekArea').querySelectorAll('.day').forEach(btn => {
+      btn.addEventListener('click', ()=>{
+        const s = btn.dataset.date;
+        setSelected(new Date(+s.slice(0,4), +s.slice(4,6)-1, +s.slice(6,8)));
+      });
+    });
+  }
+
+  function renderMeals(){
+    const key = ymd(selected);
+    const dayData = mealMap[key] || {};
+    const meals = [
+      {key:'breakfast', name:'아침', emoji:'🌅', tag:'BREAKFAST'},
+      {key:'lunch', name:'점심', emoji:'🍚', tag:'LUNCH'},
+      {key:'dinner', name:'저녁', emoji:'🌙', tag:'DINNER'}
+    ];
+
+    const available = meals.filter(m => dayData[m.key] && dayData[m.key].length);
+    $('#mealCount').textContent = available.length || '0';
+    $('#mealTitle').textContent = `${selected.getMonth()+1}월 ${selected.getDate()}일 급식`;
+
+    if(!available.length){
+      $('#mealArea').innerHTML = `
+        <div class="mealCard">
+          <div class="empty">이 날짜에는 등록된 급식 정보가 없습니다.<br/>주말·방학·급식 미실시일일 수 있어요.</div>
+        </div>`;
+      return;
+    }
+
+    $('#mealArea').innerHTML = `
+      <div class="mealGrid">
+        ${available.map(m => `
+          <article class="mealCard">
+            <div class="mealHead">
+              <div class="mealName">
+                <span class="emoji">${m.emoji}</span>
+                <h4>${m.name}</h4>
+              </div>
+              <span class="mealTag">${m.tag}</span>
+            </div>
+            <ul class="menu">
+              ${dayData[m.key].map(item => {
+                const clean = item.replace(/^\\s+|\\s+$/g,'');
+                const match = clean.match(/^(.*?)(?:\\(([^)]*)\\))?$/);
+                const name = match?.[1]?.trim() || clean;
+                const allergy = match?.[2] || '';
+                return `<li><strong>${escapeHtml(name)}</strong>${allergy ? `<span class="allergy">알레르기 ${escapeHtml(allergy)}</span>`:''}</li>`;
+              }).join('')}
+            </ul>
+          </article>
+        `).join('')}
+      </div>`;
+  }
+
+  async function loadMonth(){
+    if(useDemo){
+      loadDemo();
+      return;
+    }
+
+    const key = $('#apiKey').value.trim();
+    const schoolCode = $('#schoolCode').value.trim();
+
+    if(!key || !schoolCode || schoolCode.includes('입력')){
+      $('#statusText').textContent = 'DEMO';
+      $('#configNotice').style.display='block';
+      loadDemo();
+      return;
+    }
+
+    $('#statusText').textContent = 'LOAD';
+    $('#mealArea').innerHTML = '<div class="loading"><span class="spinner"></span> NEIS에서 급식 데이터를 가져오는 중...</div>';
+
+    const y = selected.getFullYear();
+    const m = selected.getMonth()+1;
+    const base = 'https://open.neis.go.kr/hub/mealServiceDietInfo';
+    const params = new URLSearchParams({
+      KEY:key, Type:'json', pIndex:'1', pSize:'100',
+      ATPT_OFCDC_SC_CODE:'J10',
+      SD_SCHUL_CODE:schoolCode,
+      MLSV_FROM_YMD:`${y}${pad(m)}01`,
+      MLSV_TO_YMD:`${y}${pad(m)}${new Date(y,m,0).getDate()}`
+    });
+
+    try{
+      const res = await fetch(`${base}?${params.toString()}`);
+      if(!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const rows = data?.mealServiceDietInfo?.[1]?.row || [];
+      mealMap = {};
+      rows.forEach(row=>{
+        const date = row.MLSV_YMD;
+        const type = row.MMEAL_SC_NM || '중식';
+        const list = splitMenu(row.DDISH_NM);
+        let bucket = 'lunch';
+        if(type.includes('조식')) bucket='breakfast';
+        if(type.includes('석식')) bucket='dinner';
+        if(!mealMap[date]) mealMap[date]={};
+        mealMap[date][bucket]=list;
+      });
+      $('#statusText').textContent = 'LIVE';
+      $('#configNotice').style.display='none';
+      renderAll();
+    }catch(err){
+      console.error(err);
+      $('#statusText').textContent = 'ERROR';
+      $('#mealArea').innerHTML = `
+        <div class="mealCard">
+          <div class="empty">
+            급식 데이터를 불러오지 못했습니다.<br/>
+            API 인증키/학교코드를 확인하거나 아래의 <b>데모 데이터</b>를 눌러 미리보기를 확인하세요.
+          </div>
+        </div>`;
+      loadDemo(false);
+    }
+  }
+
+  function loadDemo(redraw=true){
+    useDemo = true;
+    const y = selected.getFullYear();
+    const m = selected.getMonth()+1;
+    mealMap = {};
+    const base = new Date(y,m-1,1);
+    for(let day=1;day<=new Date(y,m,0).getDate();day++){
+      const d = new Date(y,m-1,day);
+      const dow = d.getDay();
+      if(dow===0 || dow===6) continue;
+      const menu = demoMenus[(day-1)%demoMenus.length];
+      mealMap[ymd(d)] = { lunch: menu.map((x,i)=> i===1 ? `${x}(5.6.9.13)` : x) };
+    }
+    $('#statusText').textContent = 'DEMO';
+    $('#sourceText').textContent = '데모 데이터 · API 설정 후 실시간 급식 표시';
+    if(redraw) renderAll();
+  }
+
+  function clearDemoMode(){
+    useDemo = false;
+    $('#sourceText').textContent = '나이스 급식 Open API';
+  }
+
+  // Local storage
+  $('#apiKey').value = localStorage.getItem('geumchon_neis_key') || '';
+  $('#schoolCode').value = localStorage.getItem('geumchon_school_code') || '';
+
+  $('#saveConfigBtn').addEventListener('click', ()=>{
+    localStorage.setItem('geumchon_neis_key', $('#apiKey').value.trim());
+    localStorage.setItem('geumchon_school_code', $('#schoolCode').value.trim());
+    clearDemoMode();
+    loadMonth();
+  });
+
+  $('#demoBtn').addEventListener('click', ()=>{
+    loadDemo();
+  });
+
+  $('#todayBtn').addEventListener('click', ()=>setSelected(new Date()));
+  $('#todayBtn2').addEventListener('click', ()=>setSelected(new Date()));
+  $('#yesterdayBtn').addEventListener('click', ()=>{
+    const d=new Date(selected); d.setDate(d.getDate()-1); setSelected(d);
+  });
+  $('#tomorrowBtn').addEventListener('click', ()=>{
+    const d=new Date(selected); d.setDate(d.getDate()+1); setSelected(d);
+  });
+  $('#prevBtn').addEventListener('click', ()=>{
+    const d=new Date(selected); d.setDate(d.getDate()-1); setSelected(d);
+  });
+  $('#nextBtn').addEventListener('click', ()=>{
+    const d=new Date(selected); d.setDate(d.getDate()+1); setSelected(d);
+  });
+  $('#refreshBtn').addEventListener('click', ()=>{
+    clearDemoMode();
+    loadMonth();
+  });
+
+  // 첫 화면: 데모로 즉시 보여주고, 설정이 있으면 실시간 API 사용
+  loadDemo();
+  if($('#apiKey').value && $('#schoolCode').value){
+    clearDemoMode();
+    loadMonth();
+  }
+</script>
+</body>
+</html>
